@@ -1,9 +1,9 @@
 // =====================================================================
-//  HEXFALL v4 - the night the stars fell
+//  HEXFALL v4.1 - the night the stars fell
 //  A slingshot destruction game. One file, no dependencies.
 //  Source lives in src/*.js and is stitched into game/index.html by build.js
 // =====================================================================
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const cv = document.getElementById('c'); let ctx = cv.getContext('2d');
 const VIEW_W = 112, MIN_VIEW_H = 34, SLING_X = 15, POUCH_Y = 8.2, MAX_DRAG = 5.5, MAXV = 46, GRAV = -22;
 const TAU = Math.PI * 2;
 const FONT = '"Roboto Mono","DejaVu Sans Mono","Cascadia Mono",ui-monospace,Menlo,Consolas,monospace';
@@ -25,7 +25,7 @@ function rng(seed) {
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 function strSeed(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-function rgbOf(hex) { return [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)]; }
+function rgbOf(hex) { if (hex[0] !== '#') { const m = hex.match(/[\d.]+/g); return [+m[0], +m[1], +m[2]]; } return [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)]; }
 function rgba(hex, a) { const c = rgbOf(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
 function mix(h1, h2, t) { const a = rgbOf(h1), b = rgbOf(h2); return 'rgb(' + Math.round(lerp(a[0], b[0], t)) + ',' + Math.round(lerp(a[1], b[1], t)) + ',' + Math.round(lerp(a[2], b[2], t)) + ')'; }
 

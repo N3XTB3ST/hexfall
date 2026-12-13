@@ -2,10 +2,16 @@
 //  RENDER - the world, back to front
 // =====================================================================
 let vignette = null;
-function bakeVignette() { vignette = mkCanvas(W / 4, H / 4); const g = vignette.getContext('2d'), w = vignette.width, h = vignette.height; const gr = g.createRadialGradient(w / 2, h / 2, h * 0.45, w / 2, h / 2, w * 0.75); gr.addColorStop(0, 'rgba(4,3,14,0)'); gr.addColorStop(1, 'rgba(4,3,14,0.62)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+let scanCv = null;
+function bakeVignette() {
+  const q = Math.max(2, Math.round(DPR * 2.5)), w = Math.ceil(W / q), h = Math.ceil(H / q); vignette = mkCanvas(w, h); const g = vignette.getContext('2d'); g.fillStyle = 'rgb(4,3,14)';
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const b = ditherLv(clamp((Math.hypot(x + 0.5 - w / 2, y + 0.5 - h / 2) - h * 0.45) / (w * 0.75 - h * 0.45), 0, 1) * 0.62, x, y, 3); if (b > 0) { g.globalAlpha = b; g.fillRect(x, y, 1, 1); } }
+  const sp = Math.max(3, Math.round(DPR * 3)); scanCv = mkCanvas(1, H); const sg = scanCv.getContext('2d'); sg.fillStyle = 'rgba(4,3,14,0.22)'; for (let y = 0; y < H; y += sp) sg.fillRect(0, y, 1, Math.max(1, Math.round(sp / 3)));
+}
 
 const HORN = { dx: 3.05, dy: 1.86 };   // crescent tips relative to the pouch
-function drawSlingBack() {
+function drawSlingBack() { const t = Y(POUCH_Y + 0.6) - 1.8 * S, b = Y(0) + 0.3 * S; pix(X(SLING_X), (t + b) / 2, 3.8 * S, (b - t) / 2, Math.max(1, S * 0.15), 1, drawSlingBackV); }
+function drawSlingBackV() {
   const cx = X(SLING_X), cy = Y(POUCH_Y + 0.6), s = S;
   // plinth
   const top = Y(POUCH_Y - 2.55), bot = Y(0), pw = 1.15 * s;
@@ -84,7 +90,7 @@ function drawBody(b, dt) {
   }
 }
 function drawWorld(dt) {
-  S = S0 * cam.z; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  S = S0 * cam.z; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   const sh = game.shake; const shx = sh > 0 ? (Math.random() - 0.5) * sh * S * 0.9 : 0, shy = sh > 0 ? (Math.random() - 0.5) * sh * S * 0.9 : 0;
   drawSky(dt); ctx.translate(shx, shy); drawGround();
   const play = game.scene === 'play', showWorld = game.scene === 'play' || game.scene === 'title';
@@ -111,7 +117,7 @@ function drawWorld(dt) {
     // last shot's path, a quiet aiming aid
     if (play && game.prevTrail.length) { ctx.fillStyle = 'rgba(200,210,255,0.22)'; for (let i = 0; i < game.prevTrail.length; i += 2) { const p = game.prevTrail[i]; if (p) { ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), S * 0.11, 0, TAU); ctx.fill(); } } }
     // ropes
-    for (const rp of ropes) { const ax = X(rp.ax), ay = Y(rp.ay), bx = X(rp.b.x), by = Y(rp.b.y); ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = S * 0.3; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.strokeStyle = '#d9b87a'; ctx.lineWidth = S * 0.16; ctx.setLineDash([S * 0.35, S * 0.2]); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#d9b87a'; ctx.beginPath(); ctx.arc(ax, ay, S * 0.24, 0, TAU); ctx.fill(); }
+    for (const rp of ropes) { const ax = X(rp.ax), ay = Y(rp.ay), bx = X(rp.b.x), by = Y(rp.b.y); ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = S * 0.3; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); const rl = Math.hypot(bx - ax, by - ay), rn = Math.max(1, Math.round(rl / (S * 0.8))), ra = Math.atan2(by - ay, bx - ax) - Math.PI / 2; for (let q = 0; q <= rn; q++) drawGlyph(q === 0 ? 'o' : q % 2 ? '|' : ':', '#f0cf8a', lerp(ax, bx, q / rn), lerp(ay, by, q / rn), 0.8, 1, ra); }
     // bodies: statics, blocks, creatures, comets
     for (const b of bodies) if (b.isStatic) drawBody(b, dt);
     for (const b of bodies) if (!b.isStatic && b.kind !== 'hex' && b.kind !== 'comet') drawBody(b, dt);
@@ -127,16 +133,16 @@ function drawWorld(dt) {
   if (showWorld) {
     for (const b of game.active) { // comet ribbons
       const tr = b.tr; if (!tr || tr.length < 6) continue; const d = COMETS[b.comet], n = tr.length / 2; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgb(' + d.light + ')';
-      for (let i = 1; i < n; i++) { const k = i / n; ctx.globalAlpha = k * 0.55; ctx.lineWidth = b.r * S * 1.5 * k; ctx.beginPath(); ctx.moveTo(X(tr[2 * i - 2]), Y(tr[2 * i - 1])); ctx.lineTo(X(tr[2 * i]), Y(tr[2 * i + 1])); ctx.stroke(); }
+      ctx.fillStyle = ctx.strokeStyle; const pq = Math.max(1, S * 0.15); for (let i = 1; i < n; i++) { const k = i / n, sz = Math.max(pq, Math.round(b.r * S * 1.3 * k / pq) * pq); ctx.globalAlpha = k * 0.6; ctx.fillRect(Math.round((X(tr[2 * i]) - sz / 2) / pq) * pq, Math.round((Y(tr[2 * i + 1]) - sz / 2) / pq) * pq, sz, sz); }
     }
     if (play && game.drag && game.cur && Math.hypot(game.drag.x, game.drag.y) > 1) { // aim arc
       const pts = trajectory(16, 0.06), d = COMETS[game.cur.type];
-      for (let i = 0; i < pts.length; i += 2) { const k = 1 - i / 34, px = X(pts[i]), py = Y(pts[i + 1]), ph = (T * 3 + i * 0.25) % 1; glowAt(px, py, S * (0.5 + 0.35 * k), d.light, 0.75 * k); glowAt(px, py, S * 0.2 * (0.7 + 0.3 * Math.sin(ph * TAU)), '255,255,255', k); }
+      for (let i = 0; i < pts.length; i += 2) { const k = 1 - i / 34, px = X(pts[i]), py = Y(pts[i + 1]), ph = (T * 3 + i * 0.25) % 1; const pq = Math.max(1, S * 0.15), sz = pq * (k > 0.6 ? 3 : 2), on = ((i / 2 + Math.floor(T * 8)) % 3) !== 0; ctx.globalAlpha = k * (on ? 1 : 0.45); ctx.fillStyle = 'rgb(' + d.light + ')'; ctx.fillRect(Math.round((px - sz / 2) / pq) * pq, Math.round((py - sz / 2) / pq) * pq, sz, sz); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round((px - pq / 2) / pq) * pq, Math.round((py - pq / 2) / pq) * pq, pq, pq); }
     }
     for (const bm of booms) {
       bm.t += dt; const k = bm.t / (bm.puff ? 0.35 : 0.5); if (k >= 1) { bm.dead = true; continue; } const px = X(bm.x), py = Y(bm.y), r = bm.R * S * outCubic(k);
       if (!bm.puff) glowAt(px, py, bm.R * S * (1.2 - k * 0.3), bm.rgb, (1 - k) * 0.9);
-      ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = 'rgb(' + bm.rgb + ')'; ctx.lineWidth = S * (bm.puff ? 0.25 : 0.6) * (1 - k) + 1; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = 'rgb(' + bm.rgb + ')'; ctx.lineWidth = S * (bm.puff ? 0.25 : 0.6) * (1 - k) + 1; { const pq = Math.max(1, S * 0.15), nn = Math.max(8, Math.round(r * 0.9 / pq)), sq = pq * (bm.puff ? 1 : 2); ctx.fillStyle = ctx.strokeStyle; for (let q = 0; q < nn; q++) { const an = q * TAU / nn + k; ctx.fillRect(Math.round((px + Math.cos(an) * r) / pq) * pq, Math.round((py + Math.sin(an) * r) / pq) * pq, sq, sq); } }
       if (bm.ice) for (let i = 0; i < 12; i++) { const a = i * TAU / 12; ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * r * 0.5, py + Math.sin(a) * r * 0.5); ctx.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); ctx.stroke(); }
     }
     booms = booms.filter(b => !b.dead);
@@ -150,6 +156,7 @@ function drawWorld(dt) {
     p.life -= dt; if (p.life <= 0) continue; p.vy += GRAV * 0.6 * p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
     if (p.bounce && p.y < 0.2 && p.vy < 0) { p.y = 0.2; p.vy *= -0.4; p.vx *= 0.6; p.vr *= 0.5; }
     const a = Math.min(1, p.life / p.max * 2);
+    if (p.ch === 'px') { const pq = Math.max(1, S * 0.15), sz = pq * p.size; ctx.globalAlpha = a > 0.5 ? 1 : (Math.floor(T * 20) % 2 ? 1 : 0.35); ctx.fillStyle = p.col; ctx.fillRect(Math.round(X(p.x) / pq) * pq, Math.round(Y(p.y) / pq) * pq, sz, sz); continue; }
     if (p.kind === 'smoke') { ctx.globalAlpha = a * 0.35; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.size * S * (1.3 - a * 0.5) * 0.5, 0, TAU); ctx.fill(); }
     else if (showWorld) drawGlyph(p.ch, p.col, X(p.x), Y(p.y), p.size * cam.z, a, p.rot);
   }
@@ -173,5 +180,7 @@ function drawWorld(dt) {
     pops = pops.filter(p => p.life > 0); ctx.globalAlpha = 1;
   }
   if (game.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(' + game.flashCol + ',' + (game.flash * 0.4) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
-  if (vignette) ctx.drawImage(vignette, 0, 0, W, H);
+  if (vignette) ctx.drawImage(vignette, 0, 0, W, H); if (scanCv) ctx.drawImage(scanCv, 0, 0, W, H);
+  // a hard hit tears the picture for a frame or two, like a bad signal
+  if (game.shake > 0.3) for (let i = 0; i < 3; i++) { const gh = Math.round(H * rnd(0.015, 0.06)), gy = Math.round(rnd(H - gh)), dx = Math.round(rnd(-1, 1) * U * 2.5 * game.shake); ctx.drawImage(cv, 0, gy, cv.width, gh, dx, gy, cv.width, gh); }
 }

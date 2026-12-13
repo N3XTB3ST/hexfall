@@ -63,6 +63,7 @@ function kill(Xb) {
     if (game.combo >= 2) { pts += 1000 * (game.combo - 1); pop(Xb.x, Xb.y + 4.5, COMBO[Math.min(5, game.combo)] + ' x' + game.combo, MOON, true); SFX.combo(game.combo); }
     game.score += pts; pop(Xb.x, Xb.y + 2, '' + pts, '#e9a6ff', Xb.hk === 'king');
     for (let i = 0; i < 16; i++) { const a = rnd(TAU), sp = rnd(2, 9); part(Xb.x, Xb.y, Math.cos(a) * sp, Math.sin(a) * sp, rnd(0.6, 1.4), pick(['@', 'o', '*', '.']), i % 3 ? HEXC : GOLD, { g: -0.1 }); }
+    for (let i = 0; i < 26; i++) { const a = rnd(TAU), sp = rnd(3, 13); part(Xb.x + Math.cos(a) * Xb.r * 0.6, Xb.y + Math.sin(a) * Xb.r * 0.6, Math.cos(a) * sp, Math.sin(a) * sp + 4, rnd(0.7, 1.6), 'px', pick([HEXC, HEXC, '#5a2a9a', '#e3b8ff', '#ffc93a', '#fffbe8']), { bounce: true, size: i % 4 ? 1 : 2 }); }
     addLight(Xb.x, Xb.y, 6, '200,110,255', 0.7); booms.push({ x: Xb.x, y: Xb.y, R: Xb.r * 2.6, t: 0, rgb: '200,120,255', puff: true });
     // the starlight it stole goes home
     const n = Xb.hk === 'king' ? 5 : 1; for (let i = 0; i < n; i++) freed.push({ x: Xb.x + rnd(-1, 1) * i, y: Xb.y, t: -i * 0.12, fx: rnd(0.2, 0.95), fy: rnd(0.06, 0.4), s: Xb.hk === 'king' && i === 0 ? 1.8 : rnd(0.8, 1.2) });

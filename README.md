@@ -46,7 +46,7 @@ Every level has its own sky and weather: clear night, snowfall, dusk, dawn, fog,
 Rebuilt from the ground up around one story and one look.
 
 - A story with a beginning and an end: a short intro, a sky map of constellations you relight, and an ending when the last tower falls.
-- One art style throughout: inked, softly lit shapes for everything solid, and glowing light for everything magic.
+- Code and pixels, nothing smooth: towers, ground, hills, trees and the moon are typed out in glowing ASCII characters; Hexlings, comets and the sling are chunky pixel sprites; light and sky are ordered-dithered. Menus are terminal keys in `[ brackets ]` and `+---+` frames, screens dissolve in a dither, hard hits tear the picture like a bad signal, and the whole thing sits under scanlines.
 - Characters with life: Hexlings watch your comet, blink, giggle, panic and sulk; comets have faces, moods and their own page in "Meet the Comets".
 - Four hand-built worlds with their own skylines, ground, weather and drifting motes.
 - Freed stars rise into the sky as you play.

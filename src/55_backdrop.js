@@ -29,14 +29,14 @@ function ridge(R, ch, x, amp, f) {
 }
 function bakeBackdrop() {
   if (!W) return; const d = bd.d, R = rng(bd.seed * 977 + strSeed(bd.wx)), ch = bd.ch, gy = groundY;
-  bgFar = mkCanvas(W, H); let g = bgFar.getContext('2d');
+  bgFar = mkCanvas(W, H); let g = bgFar.getContext('2d'); g.imageSmoothingEnabled = false;
   let gr = g.createLinearGradient(0, 0, 0, gy); gr.addColorStop(0, d.sky[0]); gr.addColorStop(0.55, d.sky[1]); gr.addColorStop(1, d.sky[2]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   // nebula and baked stars
   g.globalCompositeOperation = 'lighter';
   if (d.stars >= 0.5) for (let i = 0; i < 6; i++) { const c = rgbOf(pick([d.glow, '#b96bff', '#3a6aff'])); g.globalAlpha = 0.11; g.drawImage(glowSprite(c.join(',')), R() * W - W * 0.25, R() * gy * 0.6 - W * 0.2, W * (0.3 + R() * 0.3), W * (0.25 + R() * 0.2)); }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const ns = Math.round(240 * d.stars * (W * H) / (1280 * 720));
-  for (let i = 0; i < ns; i++) { const y = Math.pow(R(), 1.5) * gy * 0.9, s = (0.6 + R() * 1.4) * DPR; g.fillStyle = 'rgba(255,' + (235 + R() * 20 | 0) + ',' + (220 + R() * 35 | 0) + ',' + (0.2 + R() * 0.6) + ')'; g.fillRect(R() * W, y, s, s); }
+  for (let i = 0; i < ns; i++) { const y = Math.pow(R(), 1.5) * gy * 0.9, s = (0.6 + R() * 1.4) * DPR; g.fillStyle = 'rgba(255,' + (235 + R() * 20 | 0) + ',' + (220 + R() * 35 | 0) + ',' + (0.2 + R() * 0.6) + ')'; g.font = 'bold ' + Math.round(s * 5.5 + 4 * DPR) + 'px ' + FONT; g.fillText(pick(['.', '.', '.', "'", '+', '*', ':']), R() * W, y); }
   // horizon glow
   g.save(); g.translate(W / 2, gy); g.scale(1, 0.5); gr = g.createRadialGradient(0, 0, 0, 0, 0, W * 0.62); gr.addColorStop(0, rgba(d.glow, 0.6)); gr.addColorStop(1, rgba(d.glow, 0)); g.fillStyle = gr; g.fillRect(-W, -W, W * 2, W * 2); g.restore();
   // moon
@@ -52,21 +52,26 @@ function bakeBackdrop() {
     } else {
       gr = g.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, mc); gr.addColorStop(1, big ? '#a81a1a' : mix(mc, d.sky[2], 0.35));
       g.fillStyle = gr; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
+      g.save(); g.beginPath(); g.arc(mx, my, mr * 0.97, 0, TAU); g.clip(); typeGrid(g, mx - mr, my - mr, mr * 2, mr * 2, mr * 0.4, big ? '#5a0a0a' : mix(mc, d.sky[1], 0.75), (i, j, nx, ny) => { const u = (i + 0.5) / nx * 2 - 1, v = (j + 0.5) / ny * 2 - 1, q = Math.hypot(u + 0.3, v + 0.3); return [q < 0.45 ? '.' : q < 0.8 ? ':' : q < 1.05 ? 'o' : q < 1.3 ? 'O' : '@', 0.3 + Math.min(0.6, q * 0.42)]; }, 0.75); g.restore();
       g.fillStyle = big ? 'rgba(90,10,10,0.22)' : 'rgba(60,60,110,0.13)'; for (let i = 0; i < 7; i++) { const a = R() * TAU, k = R() * mr * 0.7; g.beginPath(); g.arc(mx + Math.cos(a) * k, my + Math.sin(a) * k, mr * (0.08 + R() * 0.14), 0, TAU); g.fill(); }
     }
   }
   // clouds
-  if (d.clouds) { const cc = mix(d.sky[1], '#000000', 0.35); for (let i = 0; i < 9 * d.clouds; i++) { const cx = R() * W, cy = R() * gy * 0.42, cw = W * (0.1 + R() * 0.14); g.fillStyle = cc; g.globalAlpha = 0.5; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(cx + (R() - 0.5) * cw * 1.6, cy + (R() - 0.5) * cw * 0.25, cw * (0.3 + R() * 0.3), cw * (0.12 + R() * 0.1), 0, 0, TAU); g.fill(); } } g.globalAlpha = 1; }
+  if (d.clouds) { const cc = mix(d.sky[1], '#000000', 0.35); for (let i = 0; i < 9 * d.clouds; i++) { const cx = R() * W, cy = R() * gy * 0.42, cw = W * (0.1 + R() * 0.14); g.fillStyle = cc; g.globalAlpha = 0.5; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(cx + (R() - 0.5) * cw * 1.6, cy + (R() - 0.5) * cw * 0.25, cw * (0.3 + R() * 0.3), cw * (0.12 + R() * 0.1), 0, 0, TAU); g.fill(); } g.globalAlpha = 0.5; g.fillStyle = mix(d.sky[1], '#ffffff', 0.35); g.font = 'bold ' + Math.round(H * 0.032) + 'px ' + FONT; g.textAlign = 'center'; for (let k = 0; k < 4; k++) g.fillText(pick(['~~~~~', '~-~~-~~', '-~~~-', '~~ ~~~']), cx + (R() - 0.5) * cw * 1.4, cy + (R() - 0.5) * cw * 0.3); } g.globalAlpha = 1; }
   // far skyline
   const Ra = { a: R() * 6, b: R() * 6, c: R() * 6 }, far = mix(d.sky[2], d.sky[0], 0.55), amp = H * (ch === 2 ? 0.3 : ch === 1 ? 0.2 : 0.14), base = gy - H * 0.04;
+  const sky = g, farL = mkCanvas(W, H); g = farL.getContext('2d');
   g.fillStyle = far; g.beginPath(); g.moveTo(0, H);
   for (let x = 0; x <= W; x += 6) g.lineTo(x, base - ridge(Ra, ch, x / W * 9, amp, 1));
   g.lineTo(W, H); g.closePath(); g.fill();
   if (ch === 2) { g.fillStyle = 'rgba(235,248,255,0.5)'; for (let x = 0; x <= W; x += 6) { const hh = ridge(Ra, ch, x / W * 9, amp, 1); if (hh > amp * 0.72) g.fillRect(x, base - hh, 6, (hh - amp * 0.72) * 0.6); } }
   if (ch === 3) for (let i = 0; i < 7; i++) { const x = (i + 0.2 + R() * 0.6) / 7 * W, h = H * (0.16 + R() * 0.2), w = H * (0.018 + R() * 0.014); g.fillStyle = far; g.beginPath(); g.moveTo(x - w, base); g.lineTo(x - w * 0.6, base - h); g.lineTo(x, base - h - w * 3); g.lineTo(x + w * 0.6, base - h); g.lineTo(x + w, base); g.fill(); g.fillStyle = rgba('#e060ff', 0.7); for (let k = 0; k < 3; k++) if (R() < 0.7) g.fillRect(x - w * 0.15, base - h * (0.35 + k * 0.25), w * 0.3, w * 0.5); }
 
+  typeLayer(farL, H * 0.03, mix(far, ch === 2 ? '#ffffff' : d.glow, 0.6), { seed: bd.seed + 1, ghost: 0.5, a: 0.75, fade: 0.07 }); sky.drawImage(farL, 0, 0);
+
+  crunch(bgFar, 18, DPR * 2);
   // near skyline with props, wider than the screen so it can drift
-  const NW = Math.ceil(W * 1.3); bgNear = mkCanvas(NW, H); g = bgNear.getContext('2d');
+  const NW = Math.ceil(W * 1.3); bgNear = mkCanvas(NW, H); g = bgNear.getContext('2d'); g.imageSmoothingEnabled = false;
   const near = mix(d.sky[2], INK, 0.7), Rb = { a: R() * 6, b: R() * 6, c: R() * 6 }, amp2 = H * 0.07, base2 = gy - H * 0.005; const hgt = x => base2 - ridge(Rb, ch === 2 ? 0 : ch, x / W * 7, amp2, 1);
   g.fillStyle = near; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= NW; x += 6) g.lineTo(x, hgt(x)); g.lineTo(NW, H); g.closePath(); g.fill();
   const np = Math.round(NW / (H * 0.075));
@@ -87,14 +92,16 @@ function bakeBackdrop() {
       g.fillStyle = rgba('#e060ff', 0.85); if (R() < 0.8) g.fillRect(-s * 0.04, -s * 0.8, s * 0.08, s * 0.13); if (R() < 0.5) g.fillRect(-s * 0.04, -s * 0.45, s * 0.08, s * 0.13); g.restore();
     }
   }
+  typeLayer(bgNear, H * 0.036, mix(near, GROUNDS[ch][3], 0.6), { seed: bd.seed + 2, ghost: 0.72, a: 0.9, fade: 0.11, ramp: ch === 0 ? ['A', 'A', '#', '%', ':', '.'] : ch === 1 ? ['#', '%', '=', ':', '.'] : ch === 2 ? ['A', '/', '#', ':', '.'] : ['H', '#', '%', ':', '.'] });
   if (d.mote === 'mist') { gr = g.createLinearGradient(0, gy - H * 0.22, 0, gy); gr.addColorStop(0, rgba(d.glow, 0)); gr.addColorStop(1, rgba(d.glow, 0.4)); g.fillStyle = gr; g.fillRect(0, gy - H * 0.22, NW, H * 0.22); }
 
+  crunch(bgNear, 18, DPR * 2);
   // ground strip in world scale
   const G = GROUNDS[ch], GW = Math.ceil((VIEW_W + 80) * S0), GH = Math.ceil(H - gy + 2); GTM = Math.ceil(S0 * 1.2); groundTex = mkCanvas(GW, GH + GTM); g = groundTex.getContext('2d'); g.translate(0, GTM);
   gr = g.createLinearGradient(0, 0, 0, GH); gr.addColorStop(0, G[1]); gr.addColorStop(1, G[2]); g.fillStyle = gr; g.fillRect(0, 0, GW, GH);
   const Rg = rng(bd.seed + 5);
   g.font = 'bold ' + Math.round(S0 * 0.9) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let i = 0; i < GW / (S0 * 2.2); i++) { g.fillStyle = rgba(G[3], 0.05 + Rg() * 0.09); g.fillText(pick(['.', ':', '+', '*', "'", 'o', '~', '#']), Rg() * GW, S0 * 1.2 + Rg() * (GH - S0 * 1.4)); }
+  typeGrid(g, 0, S0 * 0.75, GW, Math.max(S0, GH - S0 * 0.75), S0 * 1.05, G[3], (i, j) => { const r = Rg(); if (r < 0.1 + j * 0.12) return null; return [j === 0 ? pick(['#', '#', '%', '&', '#']) : j === 1 ? pick(['%', '=', ':', '+']) : pick([':', '.', '.', ';', ',']), Math.max(0.12, 0.6 - j * 0.16)]; }, 1);
   g.fillStyle = G[0]; g.beginPath(); g.moveTo(0, S0 * 0.5);
   for (let x = 0; x <= GW; x += S0 * 0.5) g.lineTo(x, S0 * (0.42 + 0.16 * Math.sin(x / S0 * 0.9) + 0.1 * Math.sin(x / S0 * 2.3))); g.lineTo(GW, 0); g.lineTo(0, 0); g.closePath(); g.fill();
   g.fillStyle = rgba(G[3], 0.55); g.fillRect(0, 0, GW, Math.max(1.5, S0 * 0.09));
@@ -104,6 +111,10 @@ function bakeBackdrop() {
   else if (ch === 2) { g.fillStyle = '#ffffff'; for (let x = 0; x < GW; x += S0 * (1.5 + Rg() * 3)) { g.beginPath(); g.ellipse(x, 0, S0 * (0.8 + Rg() * 1.2), S0 * (0.15 + Rg() * 0.2), 0, Math.PI, 0); g.fill(); } }
   else for (let x = 0; x < GW; x += S0 * (3 + Rg() * 6)) { g.strokeStyle = rgba(G[3], 0.6); g.lineWidth = Math.max(1, S0 * 0.07); g.beginPath(); let cx = x, cy = S0 * 0.3; g.moveTo(cx, cy); for (let k = 0; k < 4; k++) { cx += (Rg() - 0.5) * S0 * 1.6; cy += S0 * (0.3 + Rg() * 0.5); g.lineTo(cx, cy); } g.stroke(); }
 
+  g.font = 'bold ' + Math.round(S0 * 0.95) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; const turf = [['"', "'", ',', 'v', 'w', '"'], ['.', '_', 'o', ',', '.'], ['*', '~', '_', '.', '~'], ['^', 'x', '+', '.', '^']][ch];
+  for (let x = S0 * 0.3; x < GW; x += S0 * 0.62) { if (Rg() < 0.25) continue; g.globalAlpha = 0.5 + Rg() * 0.5; g.fillStyle = Rg() < 0.3 ? G[3] : mix(G[0], G[3], 0.45); g.fillText(pick(turf), x, -S0 * 0.12 + Rg() * S0 * 0.2); } g.globalAlpha = 1;
+
+  crunch(groundTex, 18, DPR * 2);
   // live sky bits
   twinkles = []; const nt = Math.round(46 * d.stars); for (let i = 0; i < nt; i++) twinkles.push({ x: R(), y: Math.pow(R(), 1.4) * 0.8, s: 0.35 + R() * 0.5, ph: R() * 6, sp: 0.8 + R() * 2.2, ch: pick(['+', '*', '.', '+', "'"]), col: pick(['#ffffff', '#fff1c0', '#c8e8ff', '#e8d0ff']) });
   const cnt = { firefly: 22, pollen: 26, snow: 80, rain: 90, mist: 7, ember: 30, hex: 20, glint: 24 }[d.mote] || 0; motes = [];
