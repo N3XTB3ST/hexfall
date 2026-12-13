@@ -20,13 +20,18 @@ Requires Android 7.0 or newer. The game runs in landscape.
 
 | Comet | Power |
 |-------|-------|
-| EMBER | Slams straight down |
+| EMBER | Ignites: sets timber ablaze |
 | PRISM | Splits into 3 shards (shatters crystal) |
 | BOLT  | Dashes forward (splits timber) |
 | NOVA  | Detonates (also goes off by itself after a hit) |
 | VOID  | Opens a singularity that pulls everything in, then bursts |
+| FROST | Freezes everything nearby; frozen blocks shatter |
+| GOLEM | Swells into a huge, heavy giant |
+| WISP  | Swings back like a boomerang |
 
-There are 12 levels, with 1 to 3 stars each. Progress is saved on the device.
+The world is full of things to play with: ropes to snap, explosive volt cells, rolling boulders, spring moss, rift gates that teleport comets, star shards for bonus points, spreading fire and flying Hexlings.
+
+There are 16 levels, with 1 to 3 stars each. Progress is saved on the device.
 
 ## Building
 
