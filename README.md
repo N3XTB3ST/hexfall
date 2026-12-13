@@ -31,7 +31,11 @@ Requires Android 7.0 or newer. The game runs in landscape.
 
 The world is full of things to play with: ropes to snap, explosive volt cells, rolling boulders, spring moss, rift gates that teleport comets, star shards for bonus points, spreading fire and flying Hexlings.
 
-There are 16 levels, with 1 to 3 stars each. Progress is saved on the device.
+There are 16 levels, with 1 to 3 stars each. Level 1 has a step-by-step tutorial, and new objects are labelled the first time you meet them. Progress is saved on the device.
+
+Every level has its own sky and weather: clear night, snowfall, dusk, dawn, fog, rain, thunderstorm, aurora, eclipse and blood moon. On some levels the wind pushes your comets; the arrows at the top show which way, and the aim line bends with it.
+
+**Rift Run** unlocks after level 4: an endless mode with randomly built towers that get tougher every wave. Your score carries over until you run out of comets.
 
 ## Building
 
